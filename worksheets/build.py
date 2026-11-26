@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """markdown/worksheetNN.md を原稿として、Word 版と PDF 版を作る。
 
-  python3 worksheets/build.py            5回分すべて
+  python3 worksheets/build.py            5回分と最終課題のすべて
   python3 worksheets/build.py 06 09      指定した回だけ
+  python3 worksheets/build.py final      最終課題（markdown/final_essay.md）だけ
 
 Word は python-docx、PDF は LuaLaTeX（jlreq、tcolorbox）で組む。
 原稿の Markdown は、次の書き方だけを解釈する。
 
   # 第N回ワークシート　題名         表題（全角スペースの前が回、後ろが題名）
   ## 見出し                        節。「物語」「つづく」「結末」は物語の囲み、
-                                   「この回のねらい」「この回の用語」は色付きの囲みになる
+                                   「この回のねらい」「この回の用語」「この課題のねらい」は
+                                   色付きの囲みになる
   ### 問1　題名（目安：50〜80字）    問の見出し。（目安：…）は右端の札になる
-  **回答：**                       回答欄。大きさは目安の文字数から決まる
+  **回答：**                       回答欄。大きさは目安の文字数から決まる。
+                                   最終課題のように別のファイルで提出するものには置かない
   > **書き出し**　…                書き出しやヒントの囲み
   ```text                          Teams に貼り付ける形式の枠
   - 箇条書き、1. 番号、| 表 |、**太字**、[リンク](URL)
@@ -35,6 +38,7 @@ from docx.shared import Mm, Pt, RGBColor
 HERE = Path(__file__).resolve().parent
 MD_DIR, WORD_DIR, PDF_DIR = HERE / "markdown", HERE / "word", HERE / "pdf"
 NUMS = ["06", "07", "08", "09", "10"]
+FINAL = "final"  # 最終課題。原稿は markdown/final_essay.md
 
 # サイトの配色（assets/css/style.css）に合わせる
 INK, INK2, GRAY = "0F1D33", "3D4A63", "6B7280"
@@ -161,7 +165,7 @@ def header_parts(blocks):
 
 
 def section_kind(heading):
-    if heading in ("この回のねらい", "この回の用語"):
+    if heading in ("この回のねらい", "この回の用語", "この課題のねらい"):
         return "goals"
     if heading.startswith(STORY_SECTIONS):
         return "story"
@@ -505,6 +509,9 @@ def build_docx(num, blocks):
             bdr.append(el)
             ppr.append(bdr)
         elif t == "h3":
+            # 回答欄のない問が続くとき、前の問の末尾と次の見出しを同じページに縛らない
+            if doc.paragraphs[-1].paragraph_format.keep_with_next:
+                doc.paragraphs[-1].paragraph_format.keep_with_next = None
             head, limit = split_question(b["text"])
             current_limit, in_question = limit, True
             par = doc.add_paragraph(style="Heading 3")
@@ -764,20 +771,29 @@ def compile_tex(tex, job, dest, who, passes=2):
         shutil.copy(Path(tmp) / f"{job}.pdf", dest)
 
 
+def job_name(num):
+    return "final_essay" if num == FINAL else f"worksheet{num}"
+
+
+def who_name(num):
+    return "最終課題" if num == FINAL else f"第{int(num)}回"
+
+
 def build_pdf(num, blocks):
-    job = f"worksheet{num}"
-    compile_tex(build_tex(blocks), job, PDF_DIR / f"{job}.pdf", f"第{num}回")
+    job = job_name(num)
+    compile_tex(build_tex(blocks), job, PDF_DIR / f"{job}.pdf", who_name(num))
 
 
 def main():
-    nums = sys.argv[1:] or NUMS
+    nums = sys.argv[1:] or NUMS + [FINAL]
     WORD_DIR.mkdir(exist_ok=True)
     PDF_DIR.mkdir(exist_ok=True)
     for num in nums:
-        blocks = parse((MD_DIR / f"worksheet{num}.md").read_text(encoding="utf-8"))
-        build_docx(num, blocks).save(WORD_DIR / f"worksheet{num}.docx")
+        job = job_name(num)
+        blocks = parse((MD_DIR / f"{job}.md").read_text(encoding="utf-8"))
+        build_docx(num, blocks).save(WORD_DIR / f"{job}.docx")
         build_pdf(num, blocks)
-        print(f"第{int(num)}回: word/worksheet{num}.docx, pdf/worksheet{num}.pdf")
+        print(f"{who_name(num)}: word/{job}.docx, pdf/{job}.pdf")
 
 
 if __name__ == "__main__":

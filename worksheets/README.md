@@ -24,11 +24,22 @@
 原稿は `markdown/worksheetNN.md` です。直したら、次のコマンドで Word と PDF を作り直します。Python の `python-docx` と、LuaLaTeX（`jlreq`、`tcolorbox`）が必要です。
 
 ```bash
-python3 worksheets/build.py        # 5回分すべて
+python3 worksheets/build.py        # 5回分と最終課題のすべて
 python3 worksheets/build.py 08     # 第8回だけ
+python3 worksheets/build.py final  # 最終課題だけ
 ```
 
 解釈する書き方は `build.py` の冒頭にまとめてあります。問の見出しの「（目安：…）」を変えたときは、演習の冒頭の表と合計も合わせて直します。
+
+## 最終課題（エッセイ）
+
+[`markdown/final_essay.md`](markdown/final_essay.md) は、河合担当分の最終課題「私の企業診断書：5つの視点で1社を診る」の課題シートです。実在の企業を1社選び、5回の視点のうち3つ以上を使って診断する、2,000字程度のエッセイを課します。ワークシートと同じ書き方の原稿で、`word/final_essay.docx` と `pdf/final_essay.pdf` ができます。
+
+- 構成は、対象と理由、診断、視点をつなぐ、提言と反論、振り返りの5部です。5つの視点の名前は、第10回の講義ページと問5の「診断カルテ」に合わせています。
+- 診断書は Word または PDF のファイルで提出するので、シートに回答欄はありません。
+- 締切と提出先はシートに書かず、Teams で案内します。評価の観点（20点満点）と文字数を変えるときは、冒頭の案内、構成の表、各部の見出し、提出前のチェックを合わせて直します。
+- Teams で配布します。サイトからはリンクしていません。
+- 教員用（模範解答入り）は `teacher/final_essay_teacher.pdf` です。原稿は `teacher/final_essay_answers.md` で、`python3 worksheets/build_teacher.py final` で作ります。対象企業はメルカリで、各部の説明のあとに模範解答（例）と教員メモ、末尾に出典と採点の目安を載せています。各部の字数（目安の前後15%）、合計（1,800〜2,200字）、本文と一覧の出典番号が合わないと、ビルドは止まります。事実は2026年11月26日に各出典で確認しました。下の「教員用」と同じく Git の管理外で、学生には配布しません。
 
 ## 教員用（模範解答入り）
 
