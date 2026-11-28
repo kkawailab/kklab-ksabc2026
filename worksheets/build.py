@@ -4,6 +4,9 @@
   python3 worksheets/build.py            5回分と最終課題のすべて
   python3 worksheets/build.py 06 09      指定した回だけ
   python3 worksheets/build.py final      最終課題（markdown/final_essay.md）だけ
+  python3 worksheets/build.py example    最終課題の模範解答（例）入り（PDF だけ。例の数だけ作る）
+  python3 worksheets/build.py network    エッセイ課題（markdown/essay_network.md）だけ
+  python3 worksheets/build.py network-example   エッセイ課題の模範解答（例）入り（PDF だけ）
 
 Word は python-docx、PDF は LuaLaTeX（jlreq、tcolorbox）で組む。
 原稿の Markdown は、次の書き方だけを解釈する。
@@ -39,6 +42,10 @@ HERE = Path(__file__).resolve().parent
 MD_DIR, WORD_DIR, PDF_DIR = HERE / "markdown", HERE / "word", HERE / "pdf"
 NUMS = ["06", "07", "08", "09", "10"]
 FINAL = "final"  # 最終課題。原稿は markdown/final_essay.md
+NETWORK = "network"  # エッセイ課題（ネットワーク理論）。原稿は markdown/essay_network.md
+NETWORK_EXAMPLE = "network-example"  # その模範解答（例）入り。回答の原稿は markdown/essay_network_example.md
+SHEETS = {FINAL: ("final_essay", "最終課題"), NETWORK: ("essay_network", "エッセイ課題")}  # 回の番号でない課題シート
+EXAMPLE = "example"  # 最終課題の模範解答（例）入り。回答の原稿は markdown/final_essay_exampleN.md（例ごとに1つ）
 
 # サイトの配色（assets/css/style.css）に合わせる
 INK, INK2, GRAY = "0F1D33", "3D4A63", "6B7280"
@@ -772,11 +779,11 @@ def compile_tex(tex, job, dest, who, passes=2):
 
 
 def job_name(num):
-    return "final_essay" if num == FINAL else f"worksheet{num}"
+    return SHEETS[num][0] if num in SHEETS else f"worksheet{num}"
 
 
 def who_name(num):
-    return "最終課題" if num == FINAL else f"第{int(num)}回"
+    return SHEETS[num][1] if num in SHEETS else f"第{int(num)}回"
 
 
 def build_pdf(num, blocks):
@@ -784,11 +791,288 @@ def build_pdf(num, blocks):
     compile_tex(build_tex(blocks), job, PDF_DIR / f"{job}.pdf", who_name(num))
 
 
+# ------------------------------------------------------------
+# 最終課題の模範解答（例）入り
+# ------------------------------------------------------------
+EXAMPLE_TOTAL = (1800, 2200)  # 課題シートに書いた本文の字数の範囲
+EXAMPLE_PREAMBLE = r"""
+\definecolor{answerbg}{HTML}{FCF0EB}
+\definecolor{coraldark}{HTML}{A93E25}
+\providecommand\answerlabel[2]{{\sffamily\scriptsize\bfseries\color{coraldark}#1}\hfill{\sffamily\scriptsize\color{grayt}#2}\par}
+\newtcolorbox{essayanswer}{enhanced,breakable,colback=answerbg,colframe=coral,boxrule=0.6pt,arc=1mm,
+  left=2.5mm,right=2.5mm,top=1.2mm,bottom=1.5mm,before skip=1mm,after skip=1.5mm,parbox=false,
+  before upper={\setlength{\parskip}{1.2mm}},fontlower=\footnotesize\color{inktwo},
+  segmentation style={draw=coral,dashed,line width=0.4pt},middle=1.2mm}
+"""
+
+
+def count_chars(text):
+    """Word の「スペースを含めない文字数」と同じ数え方にする。"""
+    return len(re.sub(r"\s", "", text))
+
+
+def parse_example(text):
+    """模範解答の原稿を (対象企業, {"第1部": {"answer": [段落], "memo"}}, {節: [行]}) にする。
+
+    「### 第1部」の下の「回答：」は1行が1段落、「メモ：」は教員メモ（教員用の原稿だけ）。
+    「## 出典」などの節は、行をそのまま持つ。
+    """
+    company, parts, extra, cur, section = "", {}, {}, None, None
+    for line in text.split("\n"):
+        if m := re.fullmatch(r"### (第\d+部)", line):
+            cur, section = {"answer": [], "memo": ""}, None
+            parts[m.group(1)] = cur
+        elif m := re.fullmatch(r"## (.+)", line):
+            cur, section = None, m.group(1)
+            extra[section] = []
+        elif line.startswith("対象企業："):
+            company = line[5:].strip()
+        elif cur is not None and line.startswith("回答："):
+            cur["answer"].append(line[3:].strip())
+        elif cur is not None and line.startswith("メモ："):
+            cur["memo"] = line[3:].strip()
+        elif section and line.strip():
+            extra[section].append(line.strip())
+    return company, parts, extra
+
+
+def example_blocks(companies):
+    """課題シートを読み、各部の説明の終わりに模範解答を置く場所を作る。
+
+    例の企業を学生が選ばないよう、「きまり」の2つ目に1項目を足す。
+    """
+    out, open_part, rules = [], False, False
+    for b in parse((MD_DIR / "final_essay.md").read_text(encoding="utf-8")):
+        if b["type"] in ("h2", "h3") and open_part:
+            out.append({"type": "answer"})
+            open_part = False
+        if b["type"] == "h3":
+            open_part = True
+        if b["type"] == "h2":
+            rules = b["text"] == "きまり"
+        elif b["type"] == "ul" and rules:
+            b = {"type": "ul", "items": b["items"][:1]
+                 + [f"模範解答（例）で取り上げた企業（{'、'.join(companies)}）も、対象にできません。"] + b["items"][1:]}
+            rules = False
+        out.append(b)
+    return out
+
+
+def check_example(company, parts, extra, blocks, memo=False, who="模範解答"):
+    """部の過不足、字数、出典番号を確かめる。問題があれば止める。本文の合計字数を返す。"""
+    errors, total, limits = [], 0, {}
+    for b in blocks:
+        if b["type"] == "h3":
+            head, limit = split_question(b["text"])
+            limits[head.split("　")[0]] = limit
+    if not company:
+        errors.append("対象企業がありません")
+    for key in sorted(limits.keys() - parts.keys()):
+        errors.append(f"{key}: 模範解答がありません")
+    for key in sorted(parts.keys() - limits.keys()):
+        errors.append(f"{key}: 課題シートにない部です")
+    for key, limit in limits.items():
+        if key not in parts:
+            continue
+        n = count_chars("".join(parts[key]["answer"]))
+        total += n
+        target = int(re.sub(r"\D", "", limit))
+        if memo and not parts[key]["memo"]:
+            errors.append(f"{key}: メモがありません")
+        if not target * 0.85 <= n <= target * 1.15:
+            errors.append(f"{key}: {n}字（目安 {limit}）")
+    if not EXAMPLE_TOTAL[0] <= total <= EXAMPLE_TOTAL[1]:
+        errors.append(f"本文の合計: {total}字（{EXAMPLE_TOTAL[0]}〜{EXAMPLE_TOTAL[1]}字に収める）")
+    for name in ("出典", "生成AIの利用"):
+        if not extra.get(name):
+            errors.append(f"「{name}」の節がありません")
+    cited = set(re.findall(r"［(\d+)］", "".join("".join(p["answer"]) for p in parts.values())))
+    listed = set(re.findall(r"［(\d+)］", "".join(extra.get("出典", []))))
+    if cited != listed:
+        errors.append(f"本文の出典番号 {sorted(cited)} と出典の一覧 {sorted(listed)} が合いません")
+    if errors:
+        sys.exit(f"最終課題の模範解答（{who}）を確認してください:\n  " + "\n  ".join(errors))
+    return total
+
+
+def example_answer_tex(ex, question, limit, memo_label=None):
+    """各部の説明のあとに置く模範解答の囲み。memo_label を渡すと教員メモも入れる。"""
+    key = question.split("　")[0]
+    entry = ex["parts"][key]
+    n = count_chars("".join(entry["answer"]))
+    out = [rf"\pdfbookmark[1]{{{tex_escape(question)}}}{{ex{ex['n']}{key}}}",
+           r"\begin{essayanswer}",
+           rf"\answerlabel{{{ex['label']}}}{{{n}字／目安 {tex_escape(limit)}}}"]
+    out.extend(tex_inline(par) + r"\par" for par in entry["answer"])
+    if memo_label:
+        out.append(r"\tcblower")
+        out.append(memo_label + " " + tex_inline(entry["memo"]))
+    out.append(r"\end{essayanswer}")
+    return "\n".join(out)
+
+
+def example_tail_tex(ex):
+    """診断書の末尾に書く、出典、生成AIの利用、本文の文字数。第5部の模範解答のすぐあとに置く。"""
+    out = [r"\begin{essayanswer}",
+           rf"\answerlabel{{{ex['label']}　診断書の末尾に書くこと}}{{出典は文字数に数えません}}",
+           r"{\sffamily\bfseries 出典}\par",
+           r"{\footnotesize\begin{itemize}[leftmargin=1.2em,itemsep=0.3mm]"]
+    out.extend(r"\item " + tex_inline(line[2:] if line.startswith("- ") else line) for line in ex["extra"]["出典"])
+    out.append(r"\end{itemize}}")
+    out.append(r"{\sffamily\bfseries 生成AIの利用}　" + "".join(tex_inline(line) for line in ex["extra"]["生成AIの利用"]) + r"\par")
+    out.append(rf"{{\sffamily\bfseries 本文の文字数}}　{ex['total']:,}字\par")
+    out.append(r"\end{essayanswer}")
+    return "\n".join(out)
+
+
+def example_session(ex, memo_label=None):
+    """課題シートの本文に、模範解答（例）を入れた TeX の行の並びを返す。"""
+    last = list(ex["parts"])[-1]
+
+    def on_answer(question, limit):
+        tex = example_answer_tex(ex, question, limit, memo_label)
+        return tex + "\n" + example_tail_tex(ex) if question.split("　")[0] == last else tex
+
+    return tex_session(ex["blocks"], on_answer)
+
+
+def example_notice_tex(ex):
+    names = "、".join(tex_escape(c) for c in ex["companies"])
+    return "\n".join([
+        r"\begin{tcolorbox}[enhanced,colback=answerbg,colframe=coral,boxrule=0.8pt,arc=1mm,left=3.5mm,right=3.5mm,"
+        r"top=1.8mm,bottom=1.8mm,before skip=2mm,after skip=2mm,parbox=false,fontupper=\small]",
+        rf"{{\sffamily\bfseries\color{{coraldark}}{ex['label']}入り}}　"
+        rf"各部の説明のあとに、模範解答の例を載せています。この例の対象企業は{tex_escape(ex['company'])}です。"
+        r"題材や視点の選び方で答えは変わるので、書き方の参考にしてください。"
+        rf"{{\sffamily\bfseries 模範解答（例）で取り上げた企業（{names}）は、対象に選べません。}}例の文章を写したものは評価しません。",
+        r"\end{tcolorbox}",
+    ])
+
+
+def load_examples(memo=False):
+    """markdown/final_essay_example*.md を読み、例ごとの辞書の並びを返す。字数などはここで確かめる。"""
+    files = sorted(MD_DIR.glob("final_essay_example*.md"))
+    if not files:
+        sys.exit(f"{MD_DIR} に final_essay_example*.md がありません。")
+    examples = []
+    for k, path in enumerate(files, 1):
+        company, parts, extra = parse_example(path.read_text(encoding="utf-8"))
+        examples.append({"n": k, "path": path, "company": company, "parts": parts, "extra": extra})
+    companies = [ex["company"] for ex in examples]
+    for ex in examples:
+        ex["companies"] = companies
+        ex["label"] = f"模範解答（例）その{ex['n']}" if len(examples) > 1 else "模範解答（例）"
+        ex["blocks"] = example_blocks(companies)
+    return examples
+
+
+def check_examples(examples, memo=False):
+    for ex in examples:
+        ex["total"] = check_example(ex["company"], ex["parts"], ex["extra"], ex["blocks"], memo, ex["path"].name)
+
+
+def build_example():
+    examples = load_examples()
+    check_examples(examples)
+    for ex in examples:
+        title, label, *_ = header_parts(ex["blocks"])
+        body = example_session(ex)
+        body.insert(2, example_notice_tex(ex))  # 表題、冒頭の案内のすぐあと
+        out = [tex_preamble(), EXAMPLE_PREAMBLE]
+        out.append(r"\newcommand*\wslabel{" + tex_escape(label) + "　" + ex["label"] + "入り}")
+        out.append(r"\fancyhead[R]{\sffamily\scriptsize\color{grayt}" + ex["label"] + "入り}")
+        out.append(r"\hypersetup{pdftitle={" + tex_escape(title) + "（" + ex["label"] + r"入り）},pdfauthor={河合 勝彦},pdfsubject={" + COURSE + "}}")
+        out.append(r"\begin{document}")
+        out.extend(body)
+        out.append(r"\end{document}")
+        job = ex["path"].stem
+        compile_tex("\n".join(out), job, PDF_DIR / f"{job}.pdf", ex["label"], passes=3)
+        sizes = "、".join(f"{key} {count_chars(''.join(e['answer']))}字" for key, e in ex["parts"].items())
+        print(f"{ex['label']}（{ex['company']}）: pdf/{job}.pdf（本文 {ex['total']:,}字。{sizes}）")
+
+
+# ------------------------------------------------------------
+# エッセイ課題（ネットワーク理論）の模範解答（例）入り
+# ------------------------------------------------------------
+NETWORK_RANGE = (1000, 1400)  # 課題シートに書いた本文の字数の範囲
+
+
+def parse_essay(text):
+    """ひと続きの文章の模範解答を (題, [段落], {節: [行]}) にする。「回答：」は1行が1段落。"""
+    title, paras, extra, section = "", [], {}, None
+    for line in text.split("\n"):
+        if m := re.fullmatch(r"## (.+)", line):
+            section = m.group(1)
+            extra[section] = []
+        elif section and line.strip():
+            extra[section].append(line.strip())
+        elif line.startswith("題："):
+            title = line[2:].strip()
+        elif line.startswith("回答："):
+            paras.append(line[3:].strip())
+    return title, paras, extra
+
+
+def build_network_example():
+    job = SHEETS[NETWORK][0]
+    blocks = parse((MD_DIR / f"{job}.md").read_text(encoding="utf-8"))
+    essay_title, paras, extra = parse_essay((MD_DIR / f"{job}_example.md").read_text(encoding="utf-8"))
+    total = count_chars("".join(paras))
+    errors = []
+    if not essay_title:
+        errors.append("題がありません")
+    if not NETWORK_RANGE[0] <= total <= NETWORK_RANGE[1]:
+        errors.append(f"本文: {total}字（{NETWORK_RANGE[0]}〜{NETWORK_RANGE[1]}字に収める）")
+    errors.extend(f"「{name}」の節がありません" for name in ("出典", "生成AIの利用") if not extra.get(name))
+    if errors:
+        sys.exit("エッセイ課題の模範解答を確認してください:\n  " + "\n  ".join(errors))
+
+    title, label, *_ = header_parts(blocks)
+    body = tex_session(blocks)
+    body.insert(2, "\n".join([  # 表題、冒頭の案内のすぐあと
+        r"\begin{tcolorbox}[enhanced,colback=answerbg,colframe=coral,boxrule=0.8pt,arc=1mm,left=3.5mm,right=3.5mm,"
+        r"top=1.8mm,bottom=1.8mm,before skip=2mm,after skip=2mm,parbox=false,fontupper=\small]",
+        r"{\sffamily\bfseries\color{coraldark}模範解答（例）入り}　"
+        r"最後のページに、模範解答の例を載せています。経験の部分は、架空の受講生を想定したものです。"
+        r"題材や理論の選び方で答えは変わるので、書き方の参考にしてください。"
+        r"{\sffamily\bfseries 例の経験や文章を写したものは評価しません。}",
+        r"\end{tcolorbox}"]))
+    out = [tex_preamble(), EXAMPLE_PREAMBLE]
+    out.append(r"\newcommand*\wslabel{" + tex_escape(label) + "　模範解答（例）入り}")
+    out.append(r"\fancyhead[R]{\sffamily\scriptsize\color{grayt}模範解答（例）入り}")
+    out.append(r"\hypersetup{pdftitle={" + tex_escape(title) + r"（模範解答（例）入り）},pdfauthor={河合 勝彦},pdfsubject={" + COURSE + "}}")
+    out.append(r"\begin{document}")
+    out.extend(body)
+    out.append(r"\clearpage")
+    out.append(r"\sectionhead{模範解答（例）}{架空の受講生を想定した例}")
+    out.append(r"\begin{essayanswer}")
+    out.append(rf"\answerlabel{{模範解答（例）}}{{{total:,}字／目安 1,200字程度（{NETWORK_RANGE[0]:,}〜{NETWORK_RANGE[1]:,}字）}}")
+    out.append(r"{\sffamily\bfseries 題：" + tex_escape(essay_title) + r"}\par\vspace{1mm}")
+    out.extend(r"\hspace*{1\zw}" + tex_inline(par) + r"\par" for par in paras)
+    out.append(r"\end{essayanswer}")
+    out.append(r"\begin{essayanswer}")
+    out.append(r"\answerlabel{模範解答（例）　文章の末尾に書くこと}{出典は文字数に数えません}")
+    for name in ("出典", "生成AIの利用"):
+        out.append(r"{\sffamily\bfseries " + name + "}　" + "".join(tex_inline(line) for line in extra[name]) + r"\par")
+    out.append(rf"{{\sffamily\bfseries 本文の文字数}}　{total:,}字\par")
+    out.append(r"\end{essayanswer}")
+    out.append(r"\end{document}")
+    compile_tex("\n".join(out), f"{job}_example", PDF_DIR / f"{job}_example.pdf", "エッセイ課題の模範解答（例）入り", passes=3)
+    sizes = "、".join(f"{count_chars(par)}字" for par in paras)
+    print(f"エッセイ課題の模範解答（例）入り: pdf/{job}_example.pdf（本文 {total:,}字。段落ごとに {sizes}）")
+
+
 def main():
-    nums = sys.argv[1:] or NUMS + [FINAL]
+    nums = sys.argv[1:] or NUMS + [FINAL, EXAMPLE, NETWORK, NETWORK_EXAMPLE]
     WORD_DIR.mkdir(exist_ok=True)
     PDF_DIR.mkdir(exist_ok=True)
     for num in nums:
+        if num == EXAMPLE:
+            build_example()
+            continue
+        if num == NETWORK_EXAMPLE:
+            build_network_example()
+            continue
         job = job_name(num)
         blocks = parse((MD_DIR / f"{job}.md").read_text(encoding="utf-8"))
         build_docx(num, blocks).save(WORD_DIR / f"{job}.docx")

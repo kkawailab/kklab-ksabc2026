@@ -27,6 +27,9 @@
 python3 worksheets/build.py        # 5回分と最終課題のすべて
 python3 worksheets/build.py 08     # 第8回だけ
 python3 worksheets/build.py final  # 最終課題だけ
+python3 worksheets/build.py example  # 最終課題の模範解答（例）入り（3例）だけ
+python3 worksheets/build.py network  # エッセイ課題（ネットワーク理論）だけ
+python3 worksheets/build.py network-example  # その模範解答（例）入りだけ
 ```
 
 解釈する書き方は `build.py` の冒頭にまとめてあります。問の見出しの「（目安：…）」を変えたときは、演習の冒頭の表と合計も合わせて直します。
@@ -39,7 +42,36 @@ python3 worksheets/build.py final  # 最終課題だけ
 - 診断書は Word または PDF のファイルで提出するので、シートに回答欄はありません。
 - 締切と提出先はシートに書かず、Teams で案内します。評価の観点（20点満点）と文字数を変えるときは、冒頭の案内、構成の表、各部の見出し、提出前のチェックを合わせて直します。
 - Teams で配布します。サイトからはリンクしていません。
-- 教員用（模範解答入り）は `teacher/final_essay_teacher.pdf` です。原稿は `teacher/final_essay_answers.md` で、`python3 worksheets/build_teacher.py final` で作ります。対象企業はメルカリで、各部の説明のあとに模範解答（例）と教員メモ、末尾に出典と採点の目安を載せています。各部の字数（目安の前後15%）、合計（1,800〜2,200字）、本文と一覧の出典番号が合わないと、ビルドは止まります。事実は2026年11月26日に各出典で確認しました。下の「教員用」と同じく Git の管理外で、学生には配布しません。
+
+### 模範解答（例）入り
+
+課題シートの各部の説明のあとに模範解答（例）を入れた、学生に配る版です（PDF だけ）。例ごとに1つの PDF で、教員メモや採点の目安は入れていません。
+
+| 例 | 対象企業 | 使った視点 | 原稿 | PDF |
+|---|---|---|---|---|
+| その1 | 株式会社メルカリ | 構造、技術、情報と発信 | [`markdown/final_essay_example1.md`](markdown/final_essay_example1.md) | `pdf/final_essay_example1.pdf` |
+| その2 | コマツ | 戦略、構造、社会 | [`markdown/final_essay_example2.md`](markdown/final_essay_example2.md) | `pdf/final_essay_example2.pdf` |
+| その3 | くら寿司株式会社 | 情報と発信、戦略、社会 | [`markdown/final_essay_example3.md`](markdown/final_essay_example3.md) | `pdf/final_essay_example3.pdf` |
+
+- 原稿の「回答：」は1行が1段落で、末尾に出典と生成AIの利用を書きます。課題シートの本文は `final_essay.md` から取ります。`markdown/final_essay_exampleN.md` を足せば、例が増えます。
+- 学生が例と同じ企業を選ばないよう、どの版にも冒頭に注意書きを置き、「きまり」の2つ目に「模範解答（例）で取り上げた企業（3社の名前）も、対象にできません」を足しています。模範解答のない課題シート（`final_essay`）には、この項目はありません。
+- 出典、生成AIの利用、本文の文字数は、第5部の模範解答のすぐあとに、診断書の末尾に書くものの例として載せています。
+- 各部の字数（目安の前後15%）、合計（1,800〜2,200字）、本文と一覧の出典番号が合わないと、ビルドは止まります。
+- 事実は2026年11月26日に各出典で確認しました。配布前に、数字や企業の方針が変わっていないか確かめてください。その2の出典［1］（統合報告書）とその3の出典［1］（プレスリリース）は PDF です。
+
+### 教員用
+
+`teacher/final_essay_teacher.pdf` は、3つの模範解答（例）入りの版を1冊にまとめ、各部の教員メモと採点の目安を加えたものです。教員メモ（「## その1」のように例ごとに区切る）と採点の目安の原稿は `teacher/final_essay_answers.md` で、`python3 worksheets/build_teacher.py final` で作ります。下の「教員用」と同じく Git の管理外で、学生には配布しません。
+
+## エッセイ課題（ネットワーク理論）
+
+[`markdown/essay_network.md`](markdown/essay_network.md) は、もう1つのエッセイ課題「つながりで読み解く日常：3つのネットワーク理論」の課題シートです。第8回の発展として、六次の隔たり、弱い紐帯の強さ、フレンドシップ・パラドックスの説明を冒頭に置き、そのうち2つ以上を使って自分の経験を説明する文章を課します。分量は1,200字程度（1,000〜1,400字。A4で1枚）で、`word/essay_network.docx` と `pdf/essay_network.pdf`（2ページ）ができます。
+
+- 3つの理論の説明は、第8回の講義ノート（`notes/markdown/note08.md`）の記述と数字に合わせています。ノートを直したら、こちらも合わせて直します。
+- 文章は見出しを付けず、「はじめ」「なか」「おわり」の組み立てを目安に書かせます。締切と提出先はシートに書かず、Teams で案内します。
+- `pdf/essay_network_example.pdf` は、最後のページに模範解答（例）を載せた版です（PDF だけ、3ページ）。模範解答の原稿は [`markdown/essay_network_example.md`](markdown/essay_network_example.md) で、「題：」と「回答：」（1行が1段落）、末尾に出典と生成AIの利用を書きます。本文が1,000〜1,400字に収まらないと、ビルドは止まります。
+- 模範解答の経験は、架空の受講生を想定した例です。その旨を、冒頭の注意書きと模範解答のページに明記しています。
+- Teams で配布します。サイトからはリンクしていません。
 
 ## 教員用（模範解答入り）
 

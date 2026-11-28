@@ -6,8 +6,8 @@
 
 本文は markdown/worksheetNN.md、模範解答は teacher/answers.md から取り、
 学生用の回答欄を模範解答に置き換えて teacher/worksheets_teacher.pdf に組む。
-最終課題は、本文を markdown/final_essay.md、模範解答を teacher/final_essay_answers.md
-から取り、各部の説明のあとに模範解答を置いて teacher/final_essay_teacher.pdf に組む。
+最終課題は、学生に配る「模範解答（例）入り」（build.py example）と同じ本文と模範解答に、
+teacher/final_essay_answers.md の教員メモと採点の目安を加えて teacher/final_essay_teacher.pdf に組む。
 
 teacher/ は Git の管理外（.gitignore）。このリポジトリは公開で、main に push すると
 ルートがそのままサイトになるため、模範解答と PDF をコミットしてはいけない。
@@ -58,9 +58,7 @@ def parse_answers(text):
     return data
 
 
-def count_chars(text):
-    """Word の「スペースを含めない文字数」と同じ数え方にする。"""
-    return len(re.sub(r"\s", "", text))
+count_chars = build.count_chars
 
 
 def within_limit(n, limit):
@@ -182,115 +180,17 @@ FINAL_ANSWERS = TEACHER_DIR / "final_essay_answers.md"
 FINAL_OUTPUT = TEACHER_DIR / "final_essay_teacher.pdf"
 FINAL_TITLE = "最終課題 教員用（模範解答入り）"
 FINAL_FACT_CHECKED = "2026年11月26日"
-FINAL_TOTAL = (1800, 2200)  # 課題シートに書いた本文の字数の範囲
-
-FINAL_PREAMBLE = r"""
-\newtcolorbox{essayanswer}{enhanced,breakable,colback=answerbg,colframe=coral,boxrule=0.6pt,arc=1mm,
-  left=2.5mm,right=2.5mm,top=1.2mm,bottom=1.5mm,before skip=1mm,after skip=1.5mm,parbox=false,
-  before upper={\setlength{\parskip}{1.2mm}},fontlower=\footnotesize\color{inktwo},
-  segmentation style={draw=coral,dashed,line width=0.4pt},middle=1.2mm}
-"""
 
 
-def parse_final_answers(text):
-    """final_essay_answers.md を (対象企業, {"第1部": {"answer": [段落], "memo"}}, {節: [行]}) にする。"""
-    company, parts, extra, cur, section = "", {}, {}, None, None
-    for line in text.split("\n"):
-        if m := re.fullmatch(r"### (第\d+部)", line):
-            cur, section = {"answer": [], "memo": ""}, None
-            parts[m.group(1)] = cur
-        elif m := re.fullmatch(r"## (.+)", line):
-            cur, section = None, m.group(1)
-            extra[section] = []
-        elif line.startswith("対象企業："):
-            company = line[5:].strip()
-        elif cur is not None and line.startswith("回答："):
-            cur["answer"].append(line[3:].strip())
-        elif cur is not None and line.startswith("メモ："):
-            cur["memo"] = line[3:].strip()
-        elif section and line.strip():
-            extra[section].append(line.strip())
-    return company, parts, extra
-
-
-def final_limit(limit):
-    """「約1,000字」を 1000 にする。"""
-    return int(re.sub(r"\D", "", limit))
-
-
-def final_blocks():
-    """課題シートを読み、各部の説明の終わりに模範解答を置く場所を作る。"""
-    out, open_part = [], False
-    for b in parse((MD_DIR / "final_essay.md").read_text(encoding="utf-8")):
-        if b["type"] in ("h2", "h3") and open_part:
-            out.append({"type": "answer"})
-            open_part = False
-        if b["type"] == "h3":
-            open_part = True
-        out.append(b)
-    return out
-
-
-def check_final(company, parts, extra, blocks):
-    errors, total = [], 0
-    limits = {}
-    for b in blocks:
-        if b["type"] == "h3":
-            head, limit = build.split_question(b["text"])
-            limits[head.split("　")[0]] = limit
-    if not company:
-        errors.append("対象企業がありません")
-    for key in sorted(limits.keys() - parts.keys()):
-        errors.append(f"{key}: 模範解答がありません")
-    for key in sorted(parts.keys() - limits.keys()):
-        errors.append(f"{key}: 課題シートにない部です")
-    for key, limit in limits.items():
-        if key not in parts:
-            continue
-        n = count_chars("".join(parts[key]["answer"]))
-        total += n
-        target = final_limit(limit)
-        if not parts[key]["memo"]:
-            errors.append(f"{key}: メモがありません")
-        if not target * 0.85 <= n <= target * 1.15:
-            errors.append(f"{key}: {n}字（目安 {limit}）")
-    if not FINAL_TOTAL[0] <= total <= FINAL_TOTAL[1]:
-        errors.append(f"本文の合計: {total}字（{FINAL_TOTAL[0]}〜{FINAL_TOTAL[1]}字に収める）")
-    for name in ("出典", "生成AIの利用", "採点の目安"):
-        if not extra.get(name):
-            errors.append(f"「{name}」の節がありません")
-    cited = set(re.findall(r"［(\d+)］", "".join("".join(p["answer"]) for p in parts.values())))
-    listed = set(re.findall(r"［(\d+)］", "".join(extra.get("出典", []))))
-    if cited != listed:
-        errors.append(f"本文の出典番号 {sorted(cited)} と出典の一覧 {sorted(listed)} が合いません")
-    if errors:
-        sys.exit("最終課題の模範解答を確認してください:\n  " + "\n  ".join(errors))
-    return total
-
-
-def final_answer_tex(question, limit, entry):
-    key = question.split("　")[0]
-    n = count_chars("".join(entry["answer"]))
-    out = [rf"\pdfbookmark[1]{{{tex_escape(question)}}}{{final{key}}}",
-           r"\begin{essayanswer}",
-           rf"\answerlabel{{模範解答（例）}}{{{n}字／目安 {tex_escape(limit)}}}"]
-    out.extend(tex_inline(par) + r"\par" for par in entry["answer"])
-    out.append(r"\tcblower")
-    out.append(r"\memolabel " + tex_inline(entry["memo"]))
-    out.append(r"\end{essayanswer}")
-    return "\n".join(out)
-
-
-def final_extra_tex(lines, small=False):
+def final_extra_tex(lines):
     """「- 」で始まる行は箇条書き、それ以外は段落にする。"""
     out, items = [], []
 
     def flush():
         if items:
-            size = r"\footnotesize" if small else ""
-            out.append("{" + size + r"\begin{itemize}[leftmargin=1.2em,itemsep=1mm]")
+            out.append(r"\begin{itemize}[leftmargin=1.2em,itemsep=1mm]")
             out.extend(r"\item " + tex_inline(i) for i in items)
-            out.append(r"\end{itemize}}")
+            out.append(r"\end{itemize}")
             items.clear()
 
     for line in lines:
@@ -303,7 +203,11 @@ def final_extra_tex(lines, small=False):
     return out
 
 
-def final_cover_tex(company, total):
+def final_cover_tex(examples):
+    rows = "\n".join(
+        rf"\item {tex_escape(ex['label'])}：{tex_escape(ex['company'])}（本文 {ex['total']:,}字）"
+        for ex in examples)
+    files = "、".join(ex["path"].stem.replace("_", r"\_") + ".pdf" for ex in examples)
     return "\n".join([
         r"\begin{tcolorbox}[enhanced,colback=ink,colframe=ink,arc=1.5mm,boxrule=0pt,left=5mm,right=5mm,top=5mm,bottom=5mm,"
         r"before skip=0mm,after skip=4mm,fontupper=\color{white}\sffamily]",
@@ -312,55 +216,71 @@ def final_cover_tex(company, total):
         r"\begin{tcolorbox}[enhanced,colback=answerbg,colframe=coral,boxrule=0.8pt,arc=1mm,left=3.5mm,right=3.5mm,"
         r"top=2mm,bottom=2mm,before skip=0mm,after skip=5mm,parbox=false]",
         r"{\sffamily\bfseries\color{coraldark}学生に配布・共有しないでください。}"
-        r"Teams や公開サイトには載せません。この PDF と原稿は、公開リポジトリに入らないよう Git の管理外に置いています。",
+        r"Teams や公開サイトには載せません。この PDF と教員メモの原稿は、公開リポジトリに入らないよう Git の管理外に置いています。"
+        rf"学生に配るのは、教員メモのない「模範解答（例）入り」の版（pdf/ の {files}）です。",
         r"\end{tcolorbox}",
+        r"\sectionhead{模範解答（例）の一覧}{}",
+        r"\begin{itemize}[leftmargin=1.2em,itemsep=1mm]",
+        rows,
+        r"\end{itemize}",
         r"\sectionhead{この版の読み方}{}",
         r"\begin{itemize}[leftmargin=1.2em,itemsep=1mm]",
-        r"\item 本文は学生用の課題シートと同じです。第1部から第5部の説明のあとに、模範解答（例）と教員メモを加えています。",
-        rf"\item 模範解答の対象企業は{tex_escape(company)}です。本文は{total:,}字で、各部とも目安の前後15\%に収めています。"
-        r"字数は、スペースと出典の一覧を除いて数えた値です。",
+        r"\item 例ごとに、学生に配る「模範解答（例）入り」の版と同じ本文と模範解答を載せ、各部に教員メモを加えています。課題シートの本文は、例の数だけ繰り返します。",
+        r"\item 学生は、例で取り上げた企業を選べません（「きまり」の2つ目）。",
+        r"\item 各部の字数は目安の前後15\%に収めています。字数は、スペースと出典の一覧を除いて数えた値です。",
         r"\item 題材や視点の選び方で答えは変わります。例との一致ではなく、末尾の「採点の目安」に沿って読んでください。",
         rf"\item 模範解答に挙げた事実は、{FINAL_FACT_CHECKED}に各出典のページで確認しました。"
         r"数字や企業の方針は変わることがあるので、教室で示すときは確かめ直してください。",
-        r"\item 第5部の振り返りは、架空の受講生の投稿を想定した例です。",
-        r"\item 出典、生成AIの利用、採点の目安は、課題シートのあとにまとめています。",
+        r"\item 各例の第5部の振り返りは、架空の受講生の投稿を想定した例です。",
         r"\end{itemize}",
     ])
 
 
-def build_final_tex(company, parts, extra, blocks, total):
-    title, label, *_ = header_parts(blocks)
-    out = [tex_preamble(), TEACHER_PREAMBLE, FINAL_PREAMBLE]
-    out.append(r"\newcommand*\wslabel{最終課題　教員用}")
-    out.append(r"\hypersetup{pdftitle={" + COURSE + "　" + FINAL_TITLE + r"},pdfauthor={河合 勝彦},pdfsubject={" + COURSE + "}}")
-    out.append(r"\begin{document}")
-    out.append(r"\pdfbookmark[0]{表紙}{cover}")
-    out.append(final_cover_tex(company, total))
-    out.append(r"\clearpage")
-    out.append(r"\pdfbookmark[0]{課題シートと模範解答}{sheet}")
-    out.extend(tex_session(blocks, lambda question, limit: final_answer_tex(question, limit, parts[question.split("　")[0]])))
-    out.append(r"\clearpage")
-    out.append(r"\pdfbookmark[0]{出典と採点の目安}{notes}")
-    out.append(r"\sectionhead{模範解答の出典}{" + tex_escape(company) + "}")
-    out.extend(final_extra_tex(extra["出典"], small=True))
-    out.append(r"\sectionhead{生成AIの利用}{}")
-    out.extend(final_extra_tex(extra["生成AIの利用"]))
-    out.append(r"\sectionhead{採点の目安}{20点満点}")
-    out.extend(final_extra_tex(extra["採点の目安"]))
-    out.append(r"\end{document}")
-    return "\n".join(out)
+def parse_final_memos(text):
+    """教員用の原稿を ({例の番号: {"第1部": メモ}}, 採点の目安の行) にする。例は「## その1」で区切る。"""
+    chunks = re.split(r"^## その(\d+)\s*$", text, flags=re.M)
+    memos, rubric = {}, []
+    for i in range(1, len(chunks), 2):
+        _, parts, extra = build.parse_example(chunks[i + 1])
+        memos[int(chunks[i])] = {key: entry["memo"] for key, entry in parts.items()}
+        rubric = extra.get("採点の目安", rubric)
+    return memos, rubric
 
 
 def main_final():
     if not FINAL_ANSWERS.exists():
-        sys.exit(f"{FINAL_ANSWERS} がありません。模範解答の原稿は Git の管理外なので、この端末に置いてください。")
-    company, parts, extra = parse_final_answers(FINAL_ANSWERS.read_text(encoding="utf-8"))
-    blocks = final_blocks()
-    total = check_final(company, parts, extra, blocks)
-    build.compile_tex(build_final_tex(company, parts, extra, blocks, total), "final_essay_teacher", FINAL_OUTPUT, "最終課題の教員用", passes=3)
-    for key, entry in parts.items():
-        print(f"  {key}: {count_chars(''.join(entry['answer']))}字")
-    print(f"  合計: {total}字")
+        sys.exit(f"{FINAL_ANSWERS} がありません。教員メモの原稿は Git の管理外なので、この端末に置いてください。")
+    memos, rubric = parse_final_memos(FINAL_ANSWERS.read_text(encoding="utf-8"))
+    examples = build.load_examples()
+    if not rubric:
+        sys.exit("教員用の原稿に「採点の目安」の節がありません")
+    for n in sorted(memos.keys() - {ex["n"] for ex in examples}):
+        sys.exit(f"その{n}: 教員メモはありますが、模範解答の原稿がありません")
+    for ex in examples:
+        for key, entry in ex["parts"].items():
+            entry["memo"] = memos.get(ex["n"], {}).get(key, "")
+    build.check_examples(examples, memo=True)
+
+    out = [tex_preamble(), TEACHER_PREAMBLE, build.EXAMPLE_PREAMBLE]
+    out.append(r"\newcommand*\wslabel{最終課題　教員用}")
+    out.append(r"\hypersetup{pdftitle={" + COURSE + "　" + FINAL_TITLE + r"},pdfauthor={河合 勝彦},pdfsubject={" + COURSE + "}}")
+    out.append(r"\begin{document}")
+    out.append(r"\pdfbookmark[0]{表紙}{cover}")
+    out.append(final_cover_tex(examples))
+    for ex in examples:
+        out.append(r"\clearpage")
+        out.append(r"\renewcommand*\wslabel{最終課題　教員用　" + tex_escape(ex["label"]) + "}")
+        out.append(rf"\pdfbookmark[0]{{{tex_escape(ex['label'])}　{tex_escape(ex['company'])}}}{{ex{ex['n']}}}")
+        out.extend(build.example_session(ex, memo_label=r"\memolabel"))
+    out.append(r"\clearpage")
+    out.append(r"\renewcommand*\wslabel{最終課題　教員用}")
+    out.append(r"\pdfbookmark[0]{採点の目安}{notes}")
+    out.append(r"\sectionhead{採点の目安}{20点満点}")
+    out.extend(final_extra_tex(rubric))
+    out.append(r"\end{document}")
+    build.compile_tex("\n".join(out), "final_essay_teacher", FINAL_OUTPUT, "最終課題の教員用", passes=3)
+    for ex in examples:
+        print(f"  {ex['label']}（{ex['company']}）: 本文 {ex['total']}字")
     print(f"{FINAL_OUTPUT.relative_to(Path.cwd()) if FINAL_OUTPUT.is_relative_to(Path.cwd()) else FINAL_OUTPUT}")
 
 

@@ -15,7 +15,7 @@
 - `survey/index.html`, `survey/survey06.html` 〜 `survey10.html` — 講義アンケート（各回5問・匿名）。設問は `assets/js/survey-data.js` に一元化
 - `survey/results.html` — 集計結果ページ（回答分布・事実・出典・バイアスの解説。教員用パネルで公開／締切／CSV／リセット）
 - `assets/js/survey-data.js` — アンケートの設問データ（アンケートページと集計ページの両方が参照）、`assets/js/survey.js` — 回答送信・集計表示のスクリプト
-- `worksheets/` — 学生用ワークシート（第6〜10回）と最終課題の課題シート（`markdown/` が原稿で、`build.py` で `word/` と `pdf/` を作る。詳しくは `worksheets/README.md`）
+- `worksheets/` — 学生用ワークシート（第6〜10回）と、最終課題・エッセイ課題の課題シート（`markdown/` が原稿で、`build.py` で `word/` と `pdf/` を作る。詳しくは `worksheets/README.md`）
 - `notes/` — 各回の講義ノート（第6〜10回。講義の流れの4トピックを1トピック1ページで。`markdown/` が原稿で、`build.py` で `word/` と `pdf/` を作る。Teams に掲載し、サイトからはリンクしない。詳しくは `notes/README.md`）
 - `videos/` — 各回の「講義の流れ」の解説音声付きスライド動画（`script/` が原稿で、`build.py` で `mp4/` と `vtt/` を作る。詳しくは `videos/README.md`）
 - `api/` — 集計 API（Cloudflare Workers + D1）。`api/src/index.js` 本体、`api/schema.sql` スキーマ、`api/wrangler.jsonc` 設定
@@ -69,6 +69,8 @@ python3 -m http.server 8000
 
 ## 更新履歴
 
+- 2026-11-27: エッセイ課題（ネットワーク理論）の課題シートと、模範解答（例）入りの版を追加（`worksheets/` の `essay_network`。六次の隔たり、弱い紐帯、フレンドシップ・パラドックスを使って自分の経験を説明する、1,200字程度の文章。Teams 配布用で、サイトからはリンクしていない）
+- 2026-11-26: 最終課題（エッセイ）の課題シートに、模範解答（例）入りの版を3つ追加（`worksheets/pdf/final_essay_example1.pdf`〜`3.pdf`。例の対象企業はメルカリ、コマツ、くら寿司で、学生は同じ企業を選べない。Teams 配布用で、サイトからはリンクしていない）
 - 2026-11-26: 最終課題（エッセイ）の課題シートを追加（`worksheets/` の `final_essay`。「私の企業診断書：5つの視点で1社を診る」、2,000字程度。Markdown・Word・PDF。Teams 配布用で、サイトからはリンクしていない）
 - 2026-11-01: 各講義ページの「講義の流れ」に、解説動画のプレーヤーとリンク（MP4・字幕 VTT）を追加。トップページの資料欄と講義一覧にも案内を追記（`pages.css` の版を更新）
 - 2026-11-01: 各回の講義ノートを追加（`notes/`。第6〜10回、講義の流れの4トピックを1トピック1ページにまとめた4ページ構成。Markdown・Word・PDF。Teams 掲載用で、サイトからはリンクしていない）
