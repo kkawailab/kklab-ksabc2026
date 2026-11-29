@@ -15,7 +15,7 @@
 - `survey/index.html`, `survey/survey06.html` 〜 `survey10.html` — 講義アンケート（各回5問・匿名）。設問は `assets/js/survey-data.js` に一元化
 - `survey/results.html` — 集計結果ページ（回答分布・事実・出典・バイアスの解説。教員用パネルで公開／締切／CSV／リセット）
 - `assets/js/survey-data.js` — アンケートの設問データ（アンケートページと集計ページの両方が参照）、`assets/js/survey.js` — 回答送信・集計表示のスクリプト
-- `worksheets/` — 学生用ワークシート（第6〜10回）と、最終課題・エッセイ課題の課題シート（`markdown/` が原稿で、`build.py` で `word/` と `pdf/` を作る。詳しくは `worksheets/README.md`）
+- `worksheets/` — 学生用ワークシート（第6〜10回）と、最終課題の課題シート（3つ）（`markdown/` が原稿で、`build.py` で `word/` と `pdf/` を作る。詳しくは `worksheets/README.md`）
 - `notes/` — 各回の講義ノート（第6〜10回。講義の流れの4トピックを1トピック1ページで。`markdown/` が原稿で、`build.py` で `word/` と `pdf/` を作る。Teams に掲載し、サイトからはリンクしない。詳しくは `notes/README.md`）
 - `videos/` — 各回の「講義の流れ」の解説音声付きスライド動画（`script/` が原稿で、`build.py` で `mp4/` と `vtt/` を作る。詳しくは `videos/README.md`）
 - `api/` — 集計 API（Cloudflare Workers + D1）。`api/src/index.js` 本体、`api/schema.sql` スキーマ、`api/wrangler.jsonc` 設定
@@ -69,6 +69,8 @@ python3 -m http.server 8000
 
 ## 更新履歴
 
+- 2026-11-30: 最終課題3つの提出用テンプレート（`worksheets/word/essay_submission_template.docx`。表紙に学籍番号と氏名、課題ごとに記入欄）と、課題シート3つを1つにまとめた Word 文書（`worksheets/word/essay_assignments_combined.docx`）を追加（Teams 配布用で、サイトからはリンクしていない）
+- 2026-11-30: ネットワーク理論の課題シート（`worksheets/` の `essay_network`）の呼び名を「エッセイ課題」から「最終課題」に変更（表題、フッター、Teams に貼り付ける形式、模範解答（例）入りの版。課題の中身は変えていない）
 - 2026-11-29: 最終課題（オプトインとオプトアウト）の課題シートと、模範解答（例）入りの版を追加（`worksheets/` の `essay_optinout`。動画「チェックボックスのひみつ」を視聴したうえで、自分が経験した初期設定の場面を説明し、分析し、教訓をまとめる、1,400字程度の文章。Teams 配布用で、サイトからはリンクしていない）
 - 2026-11-27: エッセイ課題（ネットワーク理論）の課題シートと、模範解答（例）入りの版を追加（`worksheets/` の `essay_network`。六次の隔たり、弱い紐帯、フレンドシップ・パラドックスを使って自分の経験を説明する、1,200字程度の文章。Teams 配布用で、サイトからはリンクしていない）
 - 2026-11-26: 最終課題（エッセイ）の課題シートに、模範解答（例）入りの版を3つ追加（`worksheets/pdf/final_essay_example1.pdf`〜`3.pdf`。例の対象企業はメルカリ、コマツ、くら寿司で、学生は同じ企業を選べない。Teams 配布用で、サイトからはリンクしていない）

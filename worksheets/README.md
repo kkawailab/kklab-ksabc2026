@@ -28,7 +28,7 @@ python3 worksheets/build.py        # 5回分と最終課題のすべて
 python3 worksheets/build.py 08     # 第8回だけ
 python3 worksheets/build.py final  # 最終課題だけ
 python3 worksheets/build.py example  # 最終課題の模範解答（例）入り（3例）だけ
-python3 worksheets/build.py network  # エッセイ課題（ネットワーク理論）だけ
+python3 worksheets/build.py network  # 最終課題（ネットワーク理論）だけ
 python3 worksheets/build.py network-example  # その模範解答（例）入りだけ
 python3 worksheets/build.py optinout  # 最終課題（オプトインとオプトアウト）だけ
 python3 worksheets/build.py optinout-example  # その模範解答（例）入りだけ
@@ -65,9 +65,9 @@ python3 worksheets/build.py optinout-example  # その模範解答（例）入�
 
 `teacher/final_essay_teacher.pdf` は、3つの模範解答（例）入りの版を1冊にまとめ、各部の教員メモと採点の目安を加えたものです。教員メモ（「## その1」のように例ごとに区切る）と採点の目安の原稿は `teacher/final_essay_answers.md` で、`python3 worksheets/build_teacher.py final` で作ります。下の「教員用」と同じく Git の管理外で、学生には配布しません。
 
-## エッセイ課題（ネットワーク理論）
+## 最終課題（ネットワーク理論）
 
-[`markdown/essay_network.md`](markdown/essay_network.md) は、もう1つのエッセイ課題「つながりで読み解く日常：3つのネットワーク理論」の課題シートです。第8回の発展として、六次の隔たり、弱い紐帯の強さ、フレンドシップ・パラドックスの説明を冒頭に置き、そのうち2つ以上を使って自分の経験を説明する文章を課します。分量は1,200字程度（1,000〜1,400字。A4で1枚）で、`word/essay_network.docx` と `pdf/essay_network.pdf`（2ページ）ができます。
+[`markdown/essay_network.md`](markdown/essay_network.md) は、もう1つの最終課題「つながりで読み解く日常：3つのネットワーク理論」の課題シートです。第8回の発展として、六次の隔たり、弱い紐帯の強さ、フレンドシップ・パラドックスの説明を冒頭に置き、そのうち2つ以上を使って自分の経験を説明する文章を課します。分量は1,200字程度（1,000〜1,400字。A4で1枚）で、`word/essay_network.docx` と `pdf/essay_network.pdf`（2ページ）ができます。
 
 - 3つの理論の説明は、第8回の講義ノート（`notes/markdown/note08.md`）の記述と数字に合わせています。ノートを直したら、こちらも合わせて直します。
 - 文章は見出しを付けず、「はじめ」「なか」「おわり」の組み立てを目安に書かせます。締切と提出先はシートに書かず、Teams で案内します。
@@ -83,7 +83,7 @@ python3 worksheets/build.py optinout-example  # その模範解答（例）入�
 - 「動画のおさらい」の用語と数字（24%、84%、差の60ポイント、3つの問い）は、動画の台本（`kklab-opt-in-out` の `video/narration.md`）に合わせています。動画や論文の数字を直したら、こちらも合わせて直します。「取りこぼし」「不本意な参加」「デフォルト効果」は、動画では用語として出てこないので、シートの中で説明しています。
 - 評価の観点の配点（説明の具体性6点、分析の的確さ8点、教訓の質4点、文章と形式2点の20点満点）は、元の教材にはなく、ほかの課題シートに合わせてこのシートで付けたものです。
 - 文章は見出しを付けず、「はじめ」「なか」「おわり」の組み立てを目安に書かせます。締切と提出先はシートに書かず、Teams で案内します。
-- `pdf/essay_optinout_example.pdf` は、最後のページに模範解答（例）を載せた版です（PDF だけ、4ページ）。模範解答の原稿は [`markdown/essay_optinout_example.md`](markdown/essay_optinout_example.md) で、書き方はエッセイ課題（ネットワーク理論）の模範解答と同じです。本文が1,200〜1,600字に収まらないと、ビルドは止まります。
+- `pdf/essay_optinout_example.pdf` は、最後のページに模範解答（例）を載せた版です（PDF だけ、4ページ）。模範解答の原稿は [`markdown/essay_optinout_example.md`](markdown/essay_optinout_example.md) で、書き方は最終課題（ネットワーク理論）の模範解答と同じです。本文が1,200〜1,600字に収まらないと、ビルドは止まります。
 - 模範解答（メッセージアプリの「友だちの自動追加」）は、`kklab-opt-in-out` の教員用の記入例をもとにした、架空の受講生の経験です。特定のアプリの仕様を述べたものではありません。その旨を、冒頭の注意書きと模範解答のページに明記しています。
 - Teams で配布します。サイトからはリンクしていません。
 
@@ -103,3 +103,9 @@ python3 worksheets/build_teacher.py
 
 - 第8回の手数料。Google の25%は「2026年7月14日の発表」として書いています。9月30日以降に実際に適用された料率は、確かな出典を確認できていません。
 - 第9回のキャッシュレス決済比率。58.0%は新しい国内指標、46.3%は従来の国際比較指標の値です。
+
+## 最終課題の提出用テンプレートと結合版
+
+- `word/essay_submission_template.docx` は、3つの最終課題の提出用テンプレートです。表紙（「企業診断ＡＢＣ（担当：河合）」、学籍番号、氏名）のあとに、各課題シートの「Teamsへの提出」の形式を記入欄にしたページが、課題ごとに1ページずつ続きます。学籍番号と氏名は表紙にまとめ、手順の3行は載せていません。
+- `word/essay_assignments_combined.docx` は、3つの課題シート（`final_essay`、`essay_network`、`essay_optinout`）を1つの Word 文書にまとめたものです。ページ番号は通しです。
+- どちらも `build.py` では作りません。課題シートの原稿を直したときは、作り直す必要があります。

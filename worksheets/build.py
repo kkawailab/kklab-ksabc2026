@@ -5,8 +5,8 @@
   python3 worksheets/build.py 06 09      指定した回だけ
   python3 worksheets/build.py final      最終課題（markdown/final_essay.md）だけ
   python3 worksheets/build.py example    最終課題の模範解答（例）入り（PDF だけ。例の数だけ作る）
-  python3 worksheets/build.py network    エッセイ課題（markdown/essay_network.md）だけ
-  python3 worksheets/build.py network-example   エッセイ課題の模範解答（例）入り（PDF だけ）
+  python3 worksheets/build.py network    最終課題（ネットワーク理論。markdown/essay_network.md）だけ
+  python3 worksheets/build.py network-example   その模範解答（例）入り（PDF だけ）
   python3 worksheets/build.py optinout   最終課題（オプトインとオプトアウト。markdown/essay_optinout.md）だけ
   python3 worksheets/build.py optinout-example  その模範解答（例）入り（PDF だけ）
 
@@ -44,11 +44,11 @@ HERE = Path(__file__).resolve().parent
 MD_DIR, WORD_DIR, PDF_DIR = HERE / "markdown", HERE / "word", HERE / "pdf"
 NUMS = ["06", "07", "08", "09", "10"]
 FINAL = "final"  # 最終課題。原稿は markdown/final_essay.md
-NETWORK = "network"  # エッセイ課題（ネットワーク理論）。原稿は markdown/essay_network.md
+NETWORK = "network"  # 最終課題（ネットワーク理論）。原稿は markdown/essay_network.md
 NETWORK_EXAMPLE = "network-example"  # その模範解答（例）入り。回答の原稿は markdown/essay_network_example.md
 OPTINOUT = "optinout"  # 最終課題（オプトインとオプトアウト）。原稿は markdown/essay_optinout.md
 OPTINOUT_EXAMPLE = "optinout-example"  # その模範解答（例）入り。回答の原稿は markdown/essay_optinout_example.md
-SHEETS = {FINAL: ("final_essay", "最終課題"), NETWORK: ("essay_network", "エッセイ課題"),
+SHEETS = {FINAL: ("final_essay", "最終課題"), NETWORK: ("essay_network", "最終課題（ネットワーク理論）"),
           OPTINOUT: ("essay_optinout", "最終課題（オプトインとオプトアウト）")}  # 回の番号でない課題シート
 EXAMPLE = "example"  # 最終課題の模範解答（例）入り。回答の原稿は markdown/final_essay_exampleN.md（例ごとに1つ）
 
@@ -997,7 +997,7 @@ def build_example():
 
 
 # ------------------------------------------------------------
-# ひと続きの文章で書く課題（エッセイ課題、最終課題（オプトインとオプトアウト））の模範解答（例）入り
+# ひと続きの文章で書く課題（最終課題（ネットワーク理論）、最終課題（オプトインとオプトアウト））の模範解答（例）入り
 # ------------------------------------------------------------
 # 模範解答（例）入りの版: (課題シート, 課題シートに書いた本文の字数の範囲, 目安の書き方)
 ESSAY_EXAMPLES = {

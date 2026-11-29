@@ -1,4 +1,4 @@
-# エッセイ課題　模範解答（例）
+# 最終課題　模範解答（例）
 
 「模範解答（例）入り」の課題シートの原稿です。`python3 worksheets/build.py network-example` で `pdf/essay_network_example.pdf` を作ります。
 「回答：」は1行が1段落です。課題シートの本文は `essay_network.md` から取ります。経験の部分は、架空の受講生を想定した例です。
