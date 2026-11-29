@@ -69,7 +69,7 @@ python3 -m http.server 8000
 
 ## 更新履歴
 
-- 2026-11-30: 最終課題3つの提出用テンプレート（`worksheets/word/essay_submission_template.docx`。表紙に学籍番号と氏名、課題ごとに記入欄）と、課題シート3つを1つにまとめた Word 文書（`worksheets/word/essay_assignments_combined.docx`）を追加（Teams 配布用で、サイトからはリンクしていない）
+- 2026-11-30: 最終課題3つの提出用テンプレート（`worksheets/word/essay_submission_template.docx` と、記入例として模範解答（例）を入れた `worksheets/pdf/essay_submission_template.pdf`。表紙に学籍番号と氏名、課題ごとに記入欄）と、課題シート3つを1つにまとめた Word 文書（`worksheets/word/essay_assignments_combined.docx`）を追加（Teams 配布用で、サイトからはリンクしていない）
 - 2026-11-30: ネットワーク理論の課題シート（`worksheets/` の `essay_network`）の呼び名を「エッセイ課題」から「最終課題」に変更（表題、フッター、Teams に貼り付ける形式、模範解答（例）入りの版。課題の中身は変えていない）
 - 2026-11-29: 最終課題（オプトインとオプトアウト）の課題シートと、模範解答（例）入りの版を追加（`worksheets/` の `essay_optinout`。動画「チェックボックスのひみつ」を視聴したうえで、自分が経験した初期設定の場面を説明し、分析し、教訓をまとめる、1,400字程度の文章。Teams 配布用で、サイトからはリンクしていない）
 - 2026-11-27: エッセイ課題（ネットワーク理論）の課題シートと、模範解答（例）入りの版を追加（`worksheets/` の `essay_network`。六次の隔たり、弱い紐帯、フレンドシップ・パラドックスを使って自分の経験を説明する、1,200字程度の文章。Teams 配布用で、サイトからはリンクしていない）

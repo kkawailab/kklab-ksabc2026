@@ -106,6 +106,6 @@ python3 worksheets/build_teacher.py
 
 ## 最終課題の提出用テンプレートと結合版
 
-- `word/essay_submission_template.docx` は、3つの最終課題の提出用テンプレートです。表紙（「企業診断ＡＢＣ（担当：河合）」、学籍番号、氏名）のあとに、各課題シートの「Teamsへの提出」の形式を記入欄にしたページが、課題ごとに1ページずつ続きます。学籍番号と氏名は表紙にまとめ、手順の3行は載せていません。
+- `word/essay_submission_template.docx` と `pdf/essay_submission_template.pdf` は、3つの最終課題の提出用テンプレートです。Word 版は空欄で、PDF 版（7ページ）は記入例として模範解答（例）を入れてあります（企業診断書は `final_essay_example1.md` のメルカリの例、ほかの2つは各 `_example.md`）。模範解答の原稿を直したときは、PDF 版も作り直します。表紙（「企業診断ＡＢＣ（担当：河合）」、学籍番号、氏名）のあとに、各課題シートの「Teamsへの提出」の形式を記入欄にしたページが、課題ごとに1ページずつ続きます。学籍番号と氏名は表紙にまとめ、手順の3行は載せていません。
 - `word/essay_assignments_combined.docx` は、3つの課題シート（`final_essay`、`essay_network`、`essay_optinout`）を1つの Word 文書にまとめたものです。ページ番号は通しです。
 - どちらも `build.py` では作りません。課題シートの原稿を直したときは、作り直す必要があります。
