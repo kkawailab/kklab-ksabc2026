@@ -7,6 +7,8 @@
   python3 worksheets/build.py example    最終課題の模範解答（例）入り（PDF だけ。例の数だけ作る）
   python3 worksheets/build.py network    エッセイ課題（markdown/essay_network.md）だけ
   python3 worksheets/build.py network-example   エッセイ課題の模範解答（例）入り（PDF だけ）
+  python3 worksheets/build.py optinout   最終課題（オプトインとオプトアウト。markdown/essay_optinout.md）だけ
+  python3 worksheets/build.py optinout-example  その模範解答（例）入り（PDF だけ）
 
 Word は python-docx、PDF は LuaLaTeX（jlreq、tcolorbox）で組む。
 原稿の Markdown は、次の書き方だけを解釈する。
@@ -44,7 +46,10 @@ NUMS = ["06", "07", "08", "09", "10"]
 FINAL = "final"  # 最終課題。原稿は markdown/final_essay.md
 NETWORK = "network"  # エッセイ課題（ネットワーク理論）。原稿は markdown/essay_network.md
 NETWORK_EXAMPLE = "network-example"  # その模範解答（例）入り。回答の原稿は markdown/essay_network_example.md
-SHEETS = {FINAL: ("final_essay", "最終課題"), NETWORK: ("essay_network", "エッセイ課題")}  # 回の番号でない課題シート
+OPTINOUT = "optinout"  # 最終課題（オプトインとオプトアウト）。原稿は markdown/essay_optinout.md
+OPTINOUT_EXAMPLE = "optinout-example"  # その模範解答（例）入り。回答の原稿は markdown/essay_optinout_example.md
+SHEETS = {FINAL: ("final_essay", "最終課題"), NETWORK: ("essay_network", "エッセイ課題"),
+          OPTINOUT: ("essay_optinout", "最終課題（オプトインとオプトアウト）")}  # 回の番号でない課題シート
 EXAMPLE = "example"  # 最終課題の模範解答（例）入り。回答の原稿は markdown/final_essay_exampleN.md（例ごとに1つ）
 
 # サイトの配色（assets/css/style.css）に合わせる
@@ -992,9 +997,13 @@ def build_example():
 
 
 # ------------------------------------------------------------
-# エッセイ課題（ネットワーク理論）の模範解答（例）入り
+# ひと続きの文章で書く課題（エッセイ課題、最終課題（オプトインとオプトアウト））の模範解答（例）入り
 # ------------------------------------------------------------
-NETWORK_RANGE = (1000, 1400)  # 課題シートに書いた本文の字数の範囲
+# 模範解答（例）入りの版: (課題シート, 課題シートに書いた本文の字数の範囲, 目安の書き方)
+ESSAY_EXAMPLES = {
+    NETWORK_EXAMPLE: (NETWORK, (1000, 1400), "1,200字程度"),
+    OPTINOUT_EXAMPLE: (OPTINOUT, (1200, 1600), "1,400字程度"),
+}
 
 
 def parse_essay(text):
@@ -1013,19 +1022,20 @@ def parse_essay(text):
     return title, paras, extra
 
 
-def build_network_example():
-    job = SHEETS[NETWORK][0]
+def build_essay_example(key):
+    sheet, (low, high), about = ESSAY_EXAMPLES[key]
+    job, who = SHEETS[sheet]
     blocks = parse((MD_DIR / f"{job}.md").read_text(encoding="utf-8"))
     essay_title, paras, extra = parse_essay((MD_DIR / f"{job}_example.md").read_text(encoding="utf-8"))
     total = count_chars("".join(paras))
     errors = []
     if not essay_title:
         errors.append("題がありません")
-    if not NETWORK_RANGE[0] <= total <= NETWORK_RANGE[1]:
-        errors.append(f"本文: {total}字（{NETWORK_RANGE[0]}〜{NETWORK_RANGE[1]}字に収める）")
+    if not low <= total <= high:
+        errors.append(f"本文: {total}字（{low}〜{high}字に収める）")
     errors.extend(f"「{name}」の節がありません" for name in ("出典", "生成AIの利用") if not extra.get(name))
     if errors:
-        sys.exit("エッセイ課題の模範解答を確認してください:\n  " + "\n  ".join(errors))
+        sys.exit(f"{who}の模範解答を確認してください:\n  " + "\n  ".join(errors))
 
     title, label, *_ = header_parts(blocks)
     body = tex_session(blocks)
@@ -1046,7 +1056,7 @@ def build_network_example():
     out.append(r"\clearpage")
     out.append(r"\sectionhead{模範解答（例）}{架空の受講生を想定した例}")
     out.append(r"\begin{essayanswer}")
-    out.append(rf"\answerlabel{{模範解答（例）}}{{{total:,}字／目安 1,200字程度（{NETWORK_RANGE[0]:,}〜{NETWORK_RANGE[1]:,}字）}}")
+    out.append(rf"\answerlabel{{模範解答（例）}}{{{total:,}字／目安 {about}（{low:,}〜{high:,}字）}}")
     out.append(r"{\sffamily\bfseries 題：" + tex_escape(essay_title) + r"}\par\vspace{1mm}")
     out.extend(r"\hspace*{1\zw}" + tex_inline(par) + r"\par" for par in paras)
     out.append(r"\end{essayanswer}")
@@ -1057,21 +1067,21 @@ def build_network_example():
     out.append(rf"{{\sffamily\bfseries 本文の文字数}}　{total:,}字\par")
     out.append(r"\end{essayanswer}")
     out.append(r"\end{document}")
-    compile_tex("\n".join(out), f"{job}_example", PDF_DIR / f"{job}_example.pdf", "エッセイ課題の模範解答（例）入り", passes=3)
+    compile_tex("\n".join(out), f"{job}_example", PDF_DIR / f"{job}_example.pdf", f"{who}の模範解答（例）入り", passes=3)
     sizes = "、".join(f"{count_chars(par)}字" for par in paras)
-    print(f"エッセイ課題の模範解答（例）入り: pdf/{job}_example.pdf（本文 {total:,}字。段落ごとに {sizes}）")
+    print(f"{who}の模範解答（例）入り: pdf/{job}_example.pdf（本文 {total:,}字。段落ごとに {sizes}）")
 
 
 def main():
-    nums = sys.argv[1:] or NUMS + [FINAL, EXAMPLE, NETWORK, NETWORK_EXAMPLE]
+    nums = sys.argv[1:] or NUMS + [FINAL, EXAMPLE, NETWORK, NETWORK_EXAMPLE, OPTINOUT, OPTINOUT_EXAMPLE]
     WORD_DIR.mkdir(exist_ok=True)
     PDF_DIR.mkdir(exist_ok=True)
     for num in nums:
         if num == EXAMPLE:
             build_example()
             continue
-        if num == NETWORK_EXAMPLE:
-            build_network_example()
+        if num in ESSAY_EXAMPLES:
+            build_essay_example(num)
             continue
         job = job_name(num)
         blocks = parse((MD_DIR / f"{job}.md").read_text(encoding="utf-8"))
